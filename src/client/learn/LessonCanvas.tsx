@@ -6,6 +6,7 @@ import type { LessonReply } from '../../shared/learn.ts';
 import { type Layout, layoutGraph } from '../ai/layout.ts';
 import { DRAWING_UI_OPTIONS } from '../editor/drawing-options.ts';
 import { ProjectMenuLinks } from '../editor/ProjectMenuLinks.tsx';
+import '../editor/canvas-menu.css';
 import { errorMessage } from '../lib/errors.ts';
 import { loadPrefs } from '../lib/prefs.ts';
 import { BuildControls } from './BuildControls.tsx';

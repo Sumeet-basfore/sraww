@@ -6,14 +6,13 @@ export function ProjectMenuLinks() {
   return (
     <>
       <MainMenu.Separator />
-      {PROJECT_LINKS.map((link) => (
-        <MainMenu.Item
-          key={link.href}
-          onSelect={() => window.open(link.href, '_blank', 'noopener,noreferrer')}
-        >
-          {link.label}
-        </MainMenu.Item>
-      ))}
+      <MainMenu.Group className="project-menu-links" title="Sraww">
+        {PROJECT_LINKS.map((link) => (
+          <MainMenu.ItemLink key={link.href} href={link.href}>
+            {link.label}
+          </MainMenu.ItemLink>
+        ))}
+      </MainMenu.Group>
     </>
   );
 }
