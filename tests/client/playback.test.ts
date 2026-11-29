@@ -36,8 +36,8 @@ afterEach(() => {
 });
 
 describe('initialPlayback', () => {
-  it('starts at the first step and plays when motion is allowed', () => {
-    expect(initialPlayback(MOTION)).toEqual({ shown: 0, playing: true });
+  it('starts with no steps shown and waits for the learner', () => {
+    expect(initialPlayback(MOTION)).toEqual({ shown: 0, playing: false });
   });
 
   it('starts complete and paused with reduced motion', () => {
@@ -108,10 +108,19 @@ describe('playbackReducer playing', () => {
 });
 
 describe('usePlayback', () => {
+  it('does not advance until the learner presses Play', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => usePlayback({ ...MOTION, ready: true }));
+
+    act(() => vi.advanceTimersByTime(STEP_INTERVAL_MS * 3));
+    expect(result.current).toMatchObject({ shown: 0, playing: false });
+  });
+
   it('advances one step per interval and stops when the build ends', () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => usePlayback({ ...MOTION, ready: true }));
 
+    act(() => result.current.dispatch({ type: 'play' }));
     act(() => vi.advanceTimersByTime(STEP_INTERVAL_MS));
     expect(result.current.shown).toBe(1);
 
@@ -121,9 +130,57 @@ describe('usePlayback', () => {
 
   it('waits for the canvas before the first step', () => {
     vi.useFakeTimers();
-    const { result } = renderHook(() => usePlayback({ ...MOTION, ready: false }));
+    const { result, rerender } = renderHook(
+      ({ ready }: { ready: boolean }) => usePlayback({ ...MOTION, ready }),
+      { initialProps: { ready: false } },
+    );
 
+    act(() => result.current.dispatch({ type: 'play' }));
     act(() => vi.advanceTimersByTime(STEP_INTERVAL_MS * 4));
+    expect(result.current.shown).toBe(0);
+
+    rerender({ ready: true });
+    act(() => vi.advanceTimersByTime(STEP_INTERVAL_MS));
+    expect(result.current.shown).toBe(1);
+  });
+
+  it('waits for narration to end before the next automatic step', () => {
+    vi.useFakeTimers();
+    const { result, rerender } = renderHook(
+      ({ narrating }: { narrating: boolean }) => usePlayback({ ...MOTION, ready: !narrating }),
+      { initialProps: { narrating: false } },
+    );
+
+    act(() => result.current.dispatch({ type: 'play' }));
+    act(() => vi.advanceTimersByTime(STEP_INTERVAL_MS / 2));
+    rerender({ narrating: true });
+    act(() => vi.advanceTimersByTime(STEP_INTERVAL_MS * 2));
+    expect(result.current.shown).toBe(0);
+
+    rerender({ narrating: false });
+    act(() => vi.advanceTimersByTime(STEP_INTERVAL_MS - 1));
+    expect(result.current.shown).toBe(0);
+    act(() => vi.advanceTimersByTime(1));
+    expect(result.current.shown).toBe(1);
+  });
+
+  it('ignores an interval tick that was queued before narration started', () => {
+    vi.useFakeTimers();
+    const setIntervalSpy = vi.spyOn(window, 'setInterval');
+    const { result, rerender } = renderHook(
+      ({ ready }: { ready: boolean }) => usePlayback({ ...MOTION, ready }),
+      { initialProps: { ready: true } },
+    );
+
+    act(() => result.current.dispatch({ type: 'play' }));
+    const queuedTick = setIntervalSpy.mock.calls[0]?.[0];
+    expect(queuedTick).toBeTypeOf('function');
+
+    rerender({ ready: false });
+    act(() => {
+      if (typeof queuedTick === 'function') queuedTick();
+    });
+
     expect(result.current.shown).toBe(0);
   });
 

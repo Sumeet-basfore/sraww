@@ -53,9 +53,9 @@ describe('LearnPage', () => {
     render(<LearnPage onShowTour={() => undefined} />);
     const tabs = screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('a');
     expect([...tabs].map((tab) => tab.textContent)).toEqual([
-      'Drawings',
       'Learn',
       'Architecture',
+      'Drawings',
       'AI tools',
     ]);
   });

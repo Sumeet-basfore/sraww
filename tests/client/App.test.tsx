@@ -17,9 +17,10 @@ function json(body: unknown): Response {
 }
 
 function serve(diagrams: unknown[]): void {
-  fetchMock.mockImplementation(async (url: string) =>
-    url.includes('/api/arch/projects') ? json({ projects: [] }) : json({ diagrams }),
-  );
+  fetchMock.mockImplementation(async (url: string) => {
+    if (url.includes('/api/learn/courses')) return json({ courses: [] });
+    return url.includes('/api/arch/projects') ? json({ projects: [] }) : json({ diagrams });
+  });
 }
 
 beforeEach(() => {
@@ -34,7 +35,14 @@ afterEach(() => {
 });
 
 describe('App', () => {
-  it('shows the diagram list on the start page', async () => {
+  it('opens Learn on the home route', () => {
+    serve([]);
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Learn' })).toBeInTheDocument();
+  });
+
+  it('shows the diagram list on the drawings route', async () => {
+    window.location.hash = '#/drawings';
     serve([]);
     render(<App />);
     expect(screen.getByRole('heading', { name: 'Drawings' })).toBeInTheDocument();
@@ -42,6 +50,7 @@ describe('App', () => {
   });
 
   it('lists saved diagrams and opens one on click', async () => {
+    window.location.hash = '#/drawings';
     serve([{ name: 'system', updatedAt: '2026-01-01T00:00:00Z', sizeBytes: 10 }]);
     render(<App />);
     const user = userEvent.setup();

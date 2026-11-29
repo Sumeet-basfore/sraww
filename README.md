@@ -7,7 +7,7 @@
 
 A local, single-user whiteboard in the style of Excalidraw. Drawings are plain `.excalidraw` files on your disk. It adds AI help that uses your existing Claude Pro and ChatGPT Plus subscriptions through their command-line tools, and an architecture map that draws how the folders of a project depend on each other.
 
-Nothing is sent anywhere except through the Claude Code and Codex CLIs you already run and the few website requests that [PRIVACY.md](PRIVACY.md) lists. The app holds no API keys and no accounts.
+Nothing is sent anywhere except through the Claude Code and Codex CLIs you already run, the few website requests that [PRIVACY.md](PRIVACY.md) lists, and browser/device voice services when you choose **Listen**. The app holds no API keys and no accounts.
 
 ## Requirements
 
@@ -84,11 +84,12 @@ The server listens on `127.0.0.1` only and rejects requests whose Host or Origin
 
 ## Learn
 
-The **Learn** tab turns a topic into a course: a short outline of modules and topics. Opening a topic builds its lesson, with a diagram, an explanation, key terms and the web pages it used. Courses and lessons are saved as plain files under `DIAGRAMS_DIR`.
+The **Learn** tab turns a topic into a course: a short outline of modules and topics. Opening a topic builds its lesson, with learning objectives, a diagram that the learner can follow one step at a time, an explanation, key terms and the web pages it used. Lessons let you download Markdown notes and the full diagram as SVG or PNG. Courses and lessons are saved as plain files under `DIAGRAMS_DIR`.
 
 - Building a lesson is the only time an AI tool reads web pages. It uses Claude Code's web search and page reading. Codex cannot build lessons, because its shell tool cannot be turned off for a web call.
 - The sraww server checks each source address a lesson cites: one https request, at most three redirects, public addresses only. Sources that fail the check are dropped from the lesson.
 - Playing the build-up draws in your browser and sends nothing.
+- **Listen** reads a caption with a voice available to your browser or device. That voice may use a network service; see [PRIVACY.md](PRIVACY.md#what-is-stored-on-your-computer) before using it with private text.
 - [PRIVACY.md](PRIVACY.md#lesson-sources) sets out exactly what is sent and checked.
 
 ## Tests

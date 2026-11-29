@@ -44,7 +44,7 @@ test('the browser makes no requests outside this machine while the app is used',
   });
 
   // The drawing list, then a new drawing with its assistant in both of its modes.
-  await page.goto('/');
+  await page.goto('/#/drawings');
   await page.getByPlaceholder('Name a new drawing').fill('privacy check');
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.locator('.excalidraw')).toBeVisible({ timeout: 30_000 });

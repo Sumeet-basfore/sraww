@@ -22,7 +22,8 @@ export interface PlaybackAction {
 
 export function initialPlayback({ total, reducedMotion }: PlaybackOptions): PlaybackState {
   if (reducedMotion) return { shown: total, playing: false };
-  return { shown: 0, playing: total > 0 };
+  // Start with nothing drawn and paused; the learner presses Play or Next to begin.
+  return { shown: 0, playing: false };
 }
 
 export function playbackReducer(

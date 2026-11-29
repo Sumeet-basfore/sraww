@@ -15,7 +15,7 @@ test('a first visit opens the walkthrough once, and Escape keeps it closed after
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Drawings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Learn' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
@@ -28,7 +28,7 @@ test('the start page reopens the walkthrough and steps through it', async ({ pag
   const dialog = page.getByRole('dialog', { name: 'Welcome to sraww' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByRole('dialog', { name: 'Drawings' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Learn' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

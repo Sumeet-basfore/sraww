@@ -14,7 +14,7 @@ The public policy is `PRIVACY.md` at the repo root. The app serves it at `/PRIVA
 8. **Source checks are strict.** Lesson source URLs must be https, at most 200 characters, with no credentials. Every address must be public. Connections are pinned to the checked address. Redirects are limited to 3, and each target is checked again. Responses must be HTML or plain text. Timeout 8 seconds.
 9. **Architecture AI review and naming send metadata only.** Folder names, file base names, links and computed findings. Never file contents. The file-contents review (architecture plan phase 6) is blocked until the policy changes.
 10. **Uploads are filtered.** Package, build, cache and version-control folders are skipped. Credential, key, lock and binary files are never kept. Text that matches known credential formats is left out. Plain-text passwords are not detected.
-11. **Browser pages load nothing from other websites.** Fonts are copied from the Excalidraw package at install time and served by the app. A test checks the network behaviour (`e2e/privacy.spec.ts`, and the security-headers tests).
+11. **App pages load no fonts, scripts or images from other websites.** Fonts are copied from the Excalidraw package at install time and served by the app. A test checks page resource loading (`e2e/privacy.spec.ts`, and the security-headers tests). The browser/device speech API may use a network voice when a learner presses **Listen**.
 12. **A strict Content Security Policy with no framing** is sent by the server.
 
 ## What leaves the machine
@@ -31,12 +31,13 @@ Only these. If a feature sends something new, add it here and in `PRIVACY.md`.
 | GitHub import                                                       | The owner's chosen public repository and branch name                                                                                           | To `codeload.github.com`. No token. GitHub sees the request, as any site does         |
 | Architecture AI review and naming                                   | Folder names, file base names, links, findings                                                                                                 | Through the chosen CLI                                                                |
 | Sign-in to a CLI                                                    | Whatever the CLI's own login flow sends                                                                                                        | Sent by the CLI, not by sraww's code                                                  |
+| Press **Listen** on a lesson                                        | The visible caption passed to the browser/device SpeechSynthesis API; the browser or operating system may send it to a network voice service.  | Browser/device behavior; sraww does not host or control the voice                     |
 
-Nothing else is sent. The browser talks only to the local server.
+No other data is sent by sraww. The browser or operating system may use a network voice when **Listen** is pressed; sraww cannot detect or control that behavior.
 
 ## What is stored on the computer
 
-- Drawings, architecture models, layouts, reviews, the shape library, lessons, courses and module quizzes: JSON or `.excalidraw` files under `DIAGRAMS_DIR`. Quiz questions, aggregate self-ratings and up to 256 opaque attempt ids for retry safety are sidecars under `learn-quizzes`; older delayed retries are treated as new attempts. Typed answers are not stored.
+- Drawings, architecture models, layouts, reviews, the shape library, lessons, courses and module quizzes: JSON or `.excalidraw` files under `DIAGRAMS_DIR`. New lessons also store learning objectives and one step caption per diagram node. Quiz questions, aggregate self-ratings and up to 256 opaque attempt ids for retry safety are sidecars under `learn-quizzes`; older delayed retries are treated as new attempts. Typed answers are not stored.
 - Uploaded or imported projects: files under `PROJECTS_DIR`, with a manifest.
 - AI choices (tool, model, effort): `AI_SETTINGS_FILE`. No credentials.
 - Browser preferences (theme, drawing style): `localStorage`. The lesson build-up position is not stored.
@@ -49,6 +50,7 @@ Deleting: drawings and uploaded projects have delete actions in the app. An arch
 - For Codex, the command tool stays available in a read-only sandbox, so Codex can read files on the computer during a call. `PRIVACY.md` says so. Codex is refused for lesson builds and module quiz generation because those calls require restricted tools.
 - The lesson source checks are made by the server, not the browser. They do not appear in the browser's network panel.
 - Lesson web research is done by Claude Code's own tools. sraww does not see which pages it reads.
+- Browser/device speech may send the selected caption to a voice provider. sraww does not know which voice is used or whether it stays on the device.
 - Uploaded text passed to the AI is limited to what the feature sends (see the table). A plain-text password in an uploaded file is not detected.
 
 ## Security-relevant decisions

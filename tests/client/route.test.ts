@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { MAIN_TABS } from '../../src/client/nav/PageHeader.tsx';
 import {
   architectureHash,
   courseHash,
+  drawingsHash,
   editorHash,
+  homeHash,
   learnHash,
   lessonHash,
   mapsHash,
@@ -10,9 +13,16 @@ import {
 } from '../../src/client/lib/route.ts';
 
 describe('parseRoute', () => {
-  it('shows the list for an empty hash', () => {
-    expect(parseRoute('')).toEqual({ view: 'list' });
-    expect(parseRoute('#/')).toEqual({ view: 'list' });
+  it('opens Learn for an empty hash or the home route', () => {
+    expect(parseRoute('')).toEqual({ view: 'learn' });
+    expect(parseRoute('#/')).toEqual({ view: 'learn' });
+    expect(parseRoute(homeHash())).toEqual({ view: 'learn' });
+  });
+
+  it('opens the drawings list for the explicit drawings hash', () => {
+    expect(parseRoute('#/drawings')).toEqual({ view: 'drawings' });
+    expect(parseRoute(drawingsHash())).toEqual({ view: 'drawings' });
+    expect(drawingsHash()).toBe('#/drawings');
   });
 
   it('opens the top-level pages for their tab hashes', () => {
@@ -23,6 +33,15 @@ describe('parseRoute', () => {
     expect(parseRoute(mapsHash())).toEqual({ view: 'maps' });
   });
 
+  it('links the Drawings tab to its own route and the Learn tab to home', () => {
+    expect(MAIN_TABS.map((tab) => [tab.id, tab.href])).toEqual([
+      ['learn', '#/'],
+      ['architecture', '#/architecture'],
+      ['drawings', '#/drawings'],
+      ['ai', '#/ai'],
+    ]);
+  });
+
   it('opens the editor for a diagram hash', () => {
     expect(parseRoute('#/diagram/My%20system')).toEqual({ view: 'editor', name: 'My system' });
   });
@@ -31,9 +50,9 @@ describe('parseRoute', () => {
     expect(parseRoute('#/arch/Core%20map')).toEqual({ view: 'architecture', name: 'Core map' });
   });
 
-  it('falls back to the list for a malformed encoding', () => {
-    expect(parseRoute('#/diagram/%E0%A4%A')).toEqual({ view: 'list' });
-    expect(parseRoute('#/arch/%E0%A4%A')).toEqual({ view: 'list' });
+  it('falls back to the drawings list for a malformed encoding', () => {
+    expect(parseRoute('#/diagram/%E0%A4%A')).toEqual({ view: 'drawings' });
+    expect(parseRoute('#/arch/%E0%A4%A')).toEqual({ view: 'drawings' });
   });
 
   it('round-trips with the hash builders', () => {

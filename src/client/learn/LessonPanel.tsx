@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Lesson, LessonSource } from '../../shared/learn.ts';
+import { errorMessage } from '../lib/errors.ts';
 
 interface LessonPanelProps {
   lesson: Lesson;
@@ -43,8 +45,44 @@ function SourceItem({ source }: { source: LessonSource }) {
 }
 
 export function LessonPanel({ lesson }: LessonPanelProps) {
+  const [notesError, setNotesError] = useState('');
+
+  async function downloadNotes(): Promise<void> {
+    setNotesError('');
+    try {
+      // Loaded on demand so the lesson page does not pull in the drawing library before it is needed.
+      const { exportLessonNotes } = await import('./lesson-exports.ts');
+      await exportLessonNotes(lesson);
+    } catch (err) {
+      setNotesError(`The notes could not be downloaded. ${errorMessage(err)}`);
+    }
+  }
+
   return (
     <div className="lesson-panel">
+      <div className="lesson-panel-actions">
+        <button type="button" className="button" onClick={() => void downloadNotes()}>
+          Download notes
+        </button>
+      </div>
+
+      {notesError !== '' && (
+        <p role="alert" className="banner error">
+          {notesError}
+        </p>
+      )}
+
+      {lesson.version === 2 && (
+        <section className="lesson-objectives" aria-labelledby="lesson-objectives-title">
+          <h2 id="lesson-objectives-title">Learning objectives</h2>
+          <ul>
+            {lesson.objectives.map((objective, index) => (
+              <li key={index}>{objective}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {paragraphsOf(lesson.explanation).map((paragraph, index) => (
         <p key={index}>{paragraph}</p>
       ))}
