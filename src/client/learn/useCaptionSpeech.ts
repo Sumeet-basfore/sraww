@@ -9,7 +9,7 @@ export interface CaptionSpeech {
   error: string | null;
   /** Reads one caption. Call it only from a learner action; nothing starts on its own. */
   speak: (id: string, text: string) => void;
-  /** Cancels any current speech. Safe to call when the browser has no speech support. */
+  /** Cancels narration started by this hook. Safe to call without browser speech support. */
   stop: () => void;
 }
 
