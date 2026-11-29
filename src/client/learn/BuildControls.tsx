@@ -6,6 +6,7 @@ interface BuildControlsProps {
   total: number;
   playing: boolean;
   reducedMotion: boolean;
+  announceStep?: boolean;
   dispatch: (action: PlaybackAction) => void;
 }
 
@@ -20,6 +21,7 @@ export function BuildControls({
   total,
   playing,
   reducedMotion,
+  announceStep = true,
   dispatch,
 }: BuildControlsProps) {
   // Arrow keys step only while focus is on these controls, so page scrolling is left alone.
@@ -74,13 +76,13 @@ export function BuildControls({
       >
         Skip to end
       </button>
-      {/* Silent while playing, so the screen reader is not told every step; announced when paused. */}
-      <p className="build-step" aria-live={playing ? 'off' : 'polite'}>
+      {/* Caption lessons announce the step and caption together from their persistent live region. */}
+      <p className="build-step" aria-live={playing || !announceStep ? 'off' : 'polite'}>
         {`Step ${shown} of ${total}`}
       </p>
       {/* Always in the page, so the message is announced when it appears, not when the region is switched on. */}
       <p role="status" className="visually-hidden">
-        {atEnd ? 'The build is complete.' : ''}
+        {atEnd && announceStep ? 'The build is complete.' : ''}
       </p>
     </div>
   );

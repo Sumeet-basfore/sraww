@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { diagramGraphSchema, graphEdgeSchema, graphNodeSchema } from './ai-schemas.ts';
+import {
+  GRAPH_LIMITS,
+  diagramGraphSchema,
+  graphEdgeSchema,
+  graphNodeSchema,
+} from './ai-schemas.ts';
 
 /** Limits for lessons and courses. A lesson is shorter than a free-form diagram on purpose. */
 export const LEARN_LIMITS = {
@@ -13,6 +18,9 @@ export const LEARN_LIMITS = {
   maxUrl: 200,
   maxPoints: 6,
   maxPoint: 300,
+  maxObjectives: 4,
+  maxObjective: 160,
+  maxStepCaption: 200,
   maxLessonNodes: 14,
   maxLessonEdges: 20,
   maxCourseTitle: 120,
@@ -46,32 +54,125 @@ export const lessonSourceSchema = z.object({
   points: z.array(z.string().min(1).max(LEARN_LIMITS.maxPoint)).min(1).max(LEARN_LIMITS.maxPoints),
 });
 
-/** What the model returns. Every source URL is checked by the server before the lesson is saved. */
-export const lessonReplySchema = z.object({
+/** What the learner should be able to explain once the lesson is done. */
+const objectivesSchema = z
+  .array(z.string().trim().min(1).max(LEARN_LIMITS.maxObjective))
+  .min(1)
+  .max(LEARN_LIMITS.maxObjectives);
+
+/**
+ * One plain-language caption per diagram node, keyed by that node's id. Object keys are unique by
+ * construction; the coverage check below also requires the diagram's own node ids to be unique, so
+ * every caption names exactly one box.
+ */
+const stepCaptionsSchema = z.record(
+  z.string().min(1).max(GRAPH_LIMITS.maxId),
+  z.string().trim().min(1).max(LEARN_LIMITS.maxStepCaption),
+);
+
+interface GuidedLessonFields {
+  diagram: { nodes: readonly { id: string }[] };
+  stepCaptions: Record<string, string>;
+}
+
+/** Captions must cover exactly the diagram's nodes: no missing caption and no unknown id. */
+function checkStepCaptionCoverage(lesson: GuidedLessonFields, context: z.RefinementCtx): void {
+  const nodeIds = lesson.diagram.nodes.map((node) => node.id);
+  if (new Set(nodeIds).size !== nodeIds.length) {
+    context.addIssue({
+      code: 'custom',
+      path: ['diagram', 'nodes'],
+      message: 'Diagram node ids must be unique so each step can be named.',
+    });
+    return;
+  }
+  const captionIds = Object.keys(lesson.stepCaptions);
+  if (captionIds.length !== nodeIds.length || captionIds.some((id) => !nodeIds.includes(id))) {
+    context.addIssue({
+      code: 'custom',
+      path: ['stepCaptions'],
+      message: 'Step captions must cover every diagram node exactly once.',
+    });
+  }
+}
+
+/** Content fields shared by every lesson version. */
+const lessonContentShape = {
   title: z.string().min(1).max(LEARN_LIMITS.maxTitle),
   explanation: z.string().min(1).max(LEARN_LIMITS.maxExplanation),
   keyTerms: z.array(z.string().min(1).max(LEARN_LIMITS.maxKeyTerm)).max(LEARN_LIMITS.maxKeyTerms),
   sources: z.array(lessonSourceSchema).min(1).max(LEARN_LIMITS.maxSources),
   diagram: lessonDiagramSchema,
-});
+};
+
+/**
+ * What the model returns. Version 2 is required: it adds learning objectives and one caption per
+ * diagram node, so the lesson can be followed as a guided sequence. Every source URL is checked by
+ * the server before the lesson is saved.
+ */
+export const lessonReplySchema = z
+  .object({
+    version: z.literal(2),
+    objectives: objectivesSchema,
+    ...lessonContentShape,
+    stepCaptions: stepCaptionsSchema,
+  })
+  .superRefine(checkStepCaptionCoverage);
 
 export type LessonSource = z.infer<typeof lessonSourceSchema>;
 export type LessonReply = z.infer<typeof lessonReplySchema>;
 
-/**
- * A saved lesson. Only sources whose URLs were checked are kept. A lesson built for a course
- * records the course and topic it belongs to; older lessons have neither.
- */
-export const lessonSchema = lessonReplySchema.extend({
+const savedLessonShape = {
   id: idSchema,
   topic: z.string().min(1).max(LEARN_LIMITS.maxTopic),
   createdAt: z.string(),
   provider: z.enum(['claude', 'codex']),
   courseId: idSchema.nullish(),
   topicId: idSchema.nullish(),
-});
+};
 
-export type Lesson = z.infer<typeof lessonSchema>;
+/**
+ * A lesson saved before guided steps existed: no guided fields. `version` is optional because those
+ * files never wrote one. The shape is strict so a damaged v2 record cannot shed its version,
+ * objectives and captions and quietly load as v1.
+ */
+export const lessonV1Schema = z
+  .object({
+    version: z.literal(1).optional(),
+    ...lessonContentShape,
+    ...savedLessonShape,
+  })
+  .strict();
+
+/** A lesson saved with guided steps. New lessons are always this version. */
+export const lessonV2Schema = z
+  .object({
+    version: z.literal(2),
+    objectives: objectivesSchema,
+    ...lessonContentShape,
+    stepCaptions: stepCaptionsSchema,
+    ...savedLessonShape,
+  })
+  .superRefine(checkStepCaptionCoverage);
+
+/**
+ * The stored lesson reader accepts both versions, so old files keep loading untouched. Version 2 is
+ * tried first; a v1 file fails it because its version is not 2 (v1 files normally have no version
+ * field), and a v2 file that fails its own
+ * checks cannot fall through to v1 because v1 rejects the v2 fields.
+ */
+export const lessonSchema = z.union([lessonV2Schema, lessonV1Schema]);
+
+type SavedLessonV1 = z.infer<typeof lessonV1Schema>;
+type SavedLessonV2 = z.infer<typeof lessonV2Schema>;
+
+/**
+ * A saved lesson is either a v1 file, with no version field (or version 1) and no guided fields, or
+ * a v2 file, with
+ * `version: 2`, objectives and one caption per diagram node. This is a discriminated union on
+ * `version`: check `lesson.version === 2` before reading `objectives` or `stepCaptions`.
+ */
+export type Lesson = SavedLessonV1 | SavedLessonV2;
 
 const outlineTopicSchema = z.object({
   title: z.string().min(1).max(LEARN_LIMITS.maxTopicTitle),

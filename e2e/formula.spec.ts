@@ -10,7 +10,7 @@ test.beforeAll(async () => {
 });
 
 test('inserts and renders a LaTeX formula image', async ({ page, request }) => {
-  await page.goto('/');
+  await page.goto('/#/drawings');
   await page.getByPlaceholder('Name a new drawing').fill(NAME);
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('heading', { name: NAME })).toBeVisible();

@@ -129,7 +129,7 @@ test('generates a diagram from a prompt and adds it to the drawing', async ({ pa
     route.fulfill({ json: { provider: 'claude', graph: GRAPH } }),
   );
 
-  await page.goto('/');
+  await page.goto('/#/drawings');
   await page.getByPlaceholder('Name a new drawing').fill(NAME);
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.locator('.excalidraw')).toBeVisible({ timeout: 30_000 });
@@ -179,7 +179,7 @@ test('chat adds shapes and a glued arrow to the drawing', async ({ page, request
     }),
   );
 
-  await page.goto('/');
+  await page.goto('/#/drawings');
   await page.getByPlaceholder('Name a new drawing').fill('e2e chat');
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.locator('.excalidraw')).toBeVisible({ timeout: 30_000 });
@@ -208,7 +208,7 @@ test('chat adds shapes and a glued arrow to the drawing', async ({ page, request
 test('message box has a visible keyboard focus indicator', async ({ page }) => {
   await page.route('**/api/ai/providers', (route) => route.fulfill({ json: STATUS }));
 
-  await page.goto('/');
+  await page.goto('/#/drawings');
   await page.getByPlaceholder('Name a new drawing').fill('e2e keyboard focus');
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.locator('.excalidraw')).toBeVisible({ timeout: 30_000 });

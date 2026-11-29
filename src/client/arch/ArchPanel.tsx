@@ -5,6 +5,7 @@ import type { ArchDiff, ArchModel, ArchNode } from '../../shared/arch-model.ts';
 import type { ArchFinding } from '../../shared/arch-findings.ts';
 import { archApi } from '../lib/api.ts';
 import { errorMessage } from '../lib/errors.ts';
+import { mapLessonHash } from '../lib/route.ts';
 import { capturePositions } from './layout-capture.ts';
 import { elementIds } from './render.ts';
 import { architectureElements } from './to-scene.ts';
@@ -301,6 +302,15 @@ export function ArchPanel({ name, getApi, onClose }: ArchPanelProps) {
             {selectedNode && (
               <section className="arch-selected-folder">
                 <NodeDetails model={model} node={selectedNode} />
+                <button
+                  type="button"
+                  className="button ghost small"
+                  onClick={() => {
+                    window.location.hash = mapLessonHash(name, selectedNode.id);
+                  }}
+                >
+                  {selectedNode.kind === 'external' ? 'Learn this package' : 'Learn this component'}
+                </button>
                 {selectedNode.members.length > 0 && (
                   <button
                     type="button"

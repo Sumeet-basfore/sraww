@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 2026-11-25
+Last updated: 2026-11-29
 
 ## The short version
 
@@ -8,9 +8,11 @@ sraww runs on your computer. It has no accounts, no analytics, no telemetry, and
 
 When you use an AI feature, the text involved is sent by the Claude Code or Codex command-line tool you installed to that tool's provider (Anthropic or OpenAI), using your own account. Their terms and privacy policies apply to that traffic. sraww cannot see it, and it cannot change it.
 
+When you press **Listen** in a lesson, sraww passes the visible caption to your browser or device's speech API. Your browser or operating system may use a network voice service. sraww does not control the voice, know whether it stays on this computer, or save audio. Check your browser and device privacy settings before using this feature with private text.
+
 The maintainer does not receive any data from your installation.
 
-You do not have to trust this document. Every claim below can be checked in the code, in the browser's network panel, or with the automated test named in [How to check this yourself](#how-to-check-this-yourself).
+You do not have to trust this document. Most claims below can be checked in the code, the browser's network panel, or the automated test named in [How to check this yourself](#how-to-check-this-yourself). Browser/device speech is controlled by your browser or operating system, so sraww cannot show or verify where that voice runs.
 
 ## What sraww does not do
 
@@ -37,15 +39,17 @@ Relative paths such as `./data/diagrams` are relative to the folder you start sr
 | Walkthrough status (seen or not)                   | Your browser's local storage, key `sraww.tourSeen`             | None                | Clear the site's data in your browser                                         |
 | Editor drafts (library publishing, Mermaid text)   | Your browser's local storage, written by the Excalidraw editor | None                | Clear the site's data in your browser. We have not confirmed these keys       |
 
-Lessons, when you create them, are saved as one JSON file each under `DIAGRAMS_DIR/lessons`. A lesson holds the topic you asked for, its title, explanation, key terms, diagram and the source addresses it cites. A lesson opened from a course holds the course title and topic title in place of the topic you asked for, and the ids of its course and topic. To delete one, delete its file from that folder. The Learn tab has no delete button for this yet.
+Lessons, when you create them, are saved as one JSON file each under `DIAGRAMS_DIR/lessons`. A new lesson holds the topic you asked for, its title, learning objectives, explanation, key terms, diagram, one step caption for each diagram node and the source addresses it cites. Older lessons do not have objectives or captions and remain readable. A lesson opened from a course holds the course title and topic title in place of the topic you asked for, and the ids of its course and topic. To delete one, delete its file from that folder. The Learn tab has no delete button for this yet.
 
 Playing a lesson's build-up runs in your browser and sends nothing. The drawing is read-only and is not saved, and the build-up's position is not kept between visits.
+
+Pressing **Listen** passes the caption you choose to read to the browser or device's SpeechSynthesis API. sraww does not make a speech request or save audio. The browser or operating system may send the caption to a network voice provider; sraww cannot detect or control that behavior.
 
 Courses and their progress are saved as one JSON file each under `DIAGRAMS_DIR/courses`. A course holds the topic you asked for, its title, its modules and topics with their summaries, and the topic you opened last. To delete one, delete its file from that folder. The Learn tab has no delete button for this yet.
 
 Module quizzes are separate JSON sidecars under `DIAGRAMS_DIR/learn-quizzes/<courseId>/<moduleId>.json`. They hold the source topic ids, up to five questions with sample answers and explanations, aggregate self-rating counts, and up to 256 opaque ids for recent attempts so a retry cannot count the same attempt twice. A retry older than that window is treated as a new attempt. Typed answers stay in the browser while a question is open; they are not sent or saved. To delete a quiz, delete its sidecar file. The Learn tab has no delete button for quizzes.
 
-The drawings, architecture maps, lessons, courses, quizzes, AI settings and working folder are plain files on your machine. sraww does not upload them anywhere.
+The drawings, architecture maps, lessons, courses, quizzes, AI settings and working folder are plain files on your machine. sraww does not upload these files to its own service. When you choose an AI feature, that feature sends the listed content to the selected AI provider. When you choose **Listen**, the browser or operating system may send the caption to its voice service as described above.
 
 The server writes its status messages to its console only. It does not write a log file.
 
@@ -63,14 +67,14 @@ sraww never reads, stores or transmits a password, a sign-in token or an API key
 
 Each AI action below sends only the content listed. Nothing is sent for an AI action unless you press the button or send the message.
 
-| You do this                                            | What is sent to the provider                                                                                                                                                                                           |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Press **Generate diagram** (New diagram mode)          | The text you typed in the assistant's message box                                                                                                                                                                      |
-| Send a message (Edit this drawing mode)                | Your message; the last 12 messages of the chat; and a summary of the open drawing: each shape's identifier, kind and label, and each arrow's identifier, its label text, and the identifiers of the shapes it connects |
-| Press **+** to explain the selected shapes             | The same as a chat message, but the summary covers only the selected shapes and arrows, plus the identifiers of the shapes those arrows connect and their label text                                                   |
-| Press **Name with AI** on an architecture map          | For each folder: its path relative to the project root; up to 15 file base names (names only, not paths); and the other folders and npm packages it imports, with counts. File contents are never sent                 |
-| Press **Review with AI** on an architecture map        | Each folder's path and label, its file count and import edges with counts, and the computed findings (finding id, kind, severity, title and folder ids). Never file contents or file names.                            |
-| Press **Practice module** on a completed course module | Course and module titles, and the built lesson titles, explanations and key terms. The call has no tools and no web search. Typed quiz answers are never sent.                                                         | To the selected CLI when it can disable all tools; Codex quiz generation is refused because it cannot guarantee that |
+| You do this                                            | What is sent to the provider                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Press **Generate diagram** (New diagram mode)          | The text you typed in the assistant's message box                                                                                                                                                                                                                                                            |
+| Send a message (Edit this drawing mode)                | Your message; the last 12 messages of the chat; and a summary of the open drawing: each shape's identifier, kind and label, and each arrow's identifier, its label text, and the identifiers of the shapes it connects                                                                                       |
+| Press **+** to explain the selected shapes             | The same as a chat message, but the summary covers only the selected shapes and arrows, plus the identifiers of the shapes those arrows connect and their label text                                                                                                                                         |
+| Press **Name with AI** on an architecture map          | For each folder: its path relative to the project root; up to 15 file base names (names only, not paths); and the other folders and npm packages it imports, with counts. File contents are never sent                                                                                                       |
+| Press **Review with AI** on an architecture map        | Each folder's path and label, its file count and import edges with counts, and the computed findings (finding id, kind, severity, title and folder ids). Never file contents or file names.                                                                                                                  |
+| Press **Practice module** on a completed course module | Course and module titles, and the built lesson titles, explanations and key terms. The call has no tools and no web search. Typed quiz answers are never sent. Quiz generation is sent only to a selected CLI that can disable all tools; Codex quiz generation is refused because it cannot guarantee that. |
 
 Architecture maps are built on your computer with no AI call. The map itself never leaves your machine.
 
@@ -125,7 +129,8 @@ The drawing editor is [Excalidraw](https://excalidraw.com), bundled into the app
 
 - **Read the code.** sraww's own requests from the browser are made through `src/client/lib/api.ts`, which calls only the app's own `/api` routes. The server listens only on `127.0.0.1`, set in `src/server/index.ts`. The environment passed to the AI tools is set in `src/server/ai/services.ts` and `src/server/ai/runner.ts`.
 - **Lesson sources are checked by the server.** Source checks from a lesson are made by the sraww server process, not the browser, so they are not in the browser's network panel. The code that makes them is in `src/server/learn/sources.ts`, and its tests are in `tests/server/learn-sources.test.ts`.
-- **Watch the network.** Open the production build with your browser's developer tools on the Network tab. Every request should go to `127.0.0.1`. The AI tools make their own requests from their own processes, and those do not appear in the browser.
+- **Watch the network.** Open the production build with your browser's developer tools on the Network tab. App requests should go to `127.0.0.1`. The AI tools make their own requests from their own processes, and those do not appear in the browser. A browser/device voice may use a network service when **Listen** is pressed.
+- **Browser/device speech is different.** Pressing **Listen** passes a caption to the speech API. A network voice may not appear as a normal page request. Check your browser or device's voice and privacy settings; sraww cannot verify them.
 - **Run the test.** `npm run test:e2e` runs `e2e/privacy.spec.ts`. It fails if, during the flows it covers, the browser makes a request to a host other than this machine, or if the Content Security Policy blocks such a request. The covered flows are: the drawing list, a new drawing with the assistant in both of its modes, and the AI tools page. It does not cover the main menu, the library or the Share option.
 
 ## Changes to this policy

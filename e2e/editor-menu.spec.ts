@@ -13,7 +13,7 @@ test.beforeAll(async () => {
 async function openDrawing(page: import('@playwright/test').Page): Promise<string> {
   drawingSequence += 1;
   const name = `${NAME} ${drawingSequence}`;
-  await page.goto('/');
+  await page.goto('/#/drawings');
   await page.getByPlaceholder('Name a new drawing').fill(name);
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();

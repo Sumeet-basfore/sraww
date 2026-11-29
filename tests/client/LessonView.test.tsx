@@ -4,7 +4,16 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LessonView } from '../../src/client/learn/LessonView.tsx';
 
-vi.mock('../../src/client/learn/LessonCanvas.tsx', () => ({ LessonCanvas: () => null }));
+const { canvasProps } = vi.hoisted(() => ({
+  canvasProps: { current: null as { title?: string } | null },
+}));
+
+vi.mock('../../src/client/learn/LessonCanvas.tsx', () => ({
+  LessonCanvas: (props: { title?: string }) => {
+    canvasProps.current = props;
+    return null;
+  },
+}));
 
 const fetchMock = vi.fn();
 
@@ -57,6 +66,7 @@ function renderLesson(): void {
 
 beforeEach(() => {
   window.location.hash = '';
+  canvasProps.current = null;
   vi.stubGlobal('fetch', fetchMock);
 });
 
@@ -86,6 +96,32 @@ describe('LessonView', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Cache-Control', { selector: 'li' })).toBeInTheDocument();
     expect(screen.getByText('max-age', { selector: 'li' })).toBeInTheDocument();
+  });
+
+  it('shows the learning objectives of a version 2 lesson in the explanation panel', async () => {
+    const guided = {
+      ...lesson,
+      version: 2,
+      objectives: ['Explain what a cache keeps.', 'Explain when a stored copy can be reused.'],
+      stepCaptions: { browser: 'The browser asks for the page.' },
+    };
+    fetchMock.mockResolvedValueOnce(reply(200, { lesson: guided }));
+    renderLesson();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Learning objectives' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Explain what a cache keeps.')).toBeInTheDocument();
+    expect(screen.getByText('Explain when a stored copy can be reused.')).toBeInTheDocument();
+  });
+
+  it('keeps a version 1 lesson readable with no learning objectives', async () => {
+    fetchMock.mockResolvedValueOnce(reply(200, { lesson }));
+    renderLesson();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: lesson.title }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Learning objectives' })).not.toBeInTheDocument();
+    expect(screen.getByText('A cache keeps a copy of a response.')).toBeInTheDocument();
   });
 
   it('links each source to its address in a new tab, with its host name and points', async () => {
@@ -148,6 +184,13 @@ describe('LessonView', () => {
         'Boxes: Client, Cache, Server. Arrows: Client to Cache, labelled request. Cache to Server, labelled miss.',
       ),
     ).toHaveClass('visually-hidden');
+  });
+
+  it('gives the canvas the lesson title so downloads are named after the lesson', async () => {
+    fetchMock.mockResolvedValueOnce(reply(200, { lesson }));
+    renderLesson();
+    await screen.findByRole('heading', { level: 1, name: lesson.title });
+    expect(canvasProps.current?.title).toBe(lesson.title);
   });
 
   it('keeps lesson B on screen when lesson A answers after the switch to B', async () => {

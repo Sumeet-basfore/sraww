@@ -496,7 +496,6 @@ test('the build-up plays in steps, pauses, resumes, and its controls work at any
   await page.route(`**/api/learn/lessons/${lesson.id}`, (route) => route.fulfill(json({ lesson })));
 
   await page.goto(`/#/learn/${lesson.id}`);
-  await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.getByText('Step 0 of 2', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Next', exact: true }).click();

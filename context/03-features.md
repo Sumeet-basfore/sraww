@@ -53,6 +53,8 @@ Selecting a box opens an inspector: what it depends on, what uses it, its files,
 
 **Scanner.** `src/server/arch/` reads TypeScript and JavaScript only. `scan-ts.ts` uses `dependency-cruiser` to find imports. It skips `node_modules`, build and hidden folders, and never follows packages. Limits per scan: at most 5,000 source files (`MAX_SCAN_FILES`), a 120-second scan timeout (`SCAN_TIMEOUT_MS`), and at most 200 folder boxes in the model (`ARCH_LIMITS.maxComponents`, counted at the model depth, default 2). The model also holds at most 800 links (`maxEdges`), 50 members per box (`maxMembers`), and 1,000 saved layout positions (`maxLayoutEntries`).
 
+**Learn bridge.** Selecting a component or package offers **Learn this component** or **Learn this package**. The guide is built locally from the saved map's labels, kinds, file counts and direct import edges. It makes no AI call and does not read source files, member paths or descriptions. The browser/device voice caveat still applies if **Listen** is used. See [04-learn-feature.md](04-learn-feature.md).
+
 **Where.** `src/client/arch/` (page, inspector, findings, review, naming, layout capture, rendering). Server: `routes/arch.ts`, `arch/` (`collect-files.ts`, `scan-ts.ts`, `build-model.ts`, `findings.ts`, `review.ts`, `naming.ts`, `diff.ts`, `projects.ts`), `storage/arch-store.ts`.
 
 **Limits.** TypeScript and JavaScript only. The map cannot read a folder that is not in `ARCH_PROJECTS` or uploaded. The side panel can cover the right edge of a large map.
@@ -86,11 +88,11 @@ Selecting a box opens an inspector: what it depends on, what uses it, its files,
 
 **Does.** The first visit opens a short walkthrough of the whole site. **Take the tour** at the top of the main pages, or **Tour** in a drawing, reopens it. Escape or **Skip tour** closes it.
 
-**Where.** `src/client/tour/` (`tour-steps.ts` and the tour component). Step text must match the four tabs (Drawings, Learn, Architecture, AI tools).
+**Where.** `src/client/tour/` (`tour-steps.ts` and the tour component). Step text must match the four tabs (Learn, Architecture, Drawings, AI tools).
 
 ## Navigation
 
-Four top-level tabs in one header (`src/client/nav/PageHeader.tsx`): Drawings, Learn, Architecture, AI tools. A map's **Back** link returns to Architecture. A drawing's back link returns to Drawings.
+Four top-level tabs in one header (`src/client/nav/PageHeader.tsx`): Learn, Architecture, Drawings, AI tools. Learn is the home page; `#/drawings` opens the drawing list. A map's **Back** link returns to Architecture. A drawing's back link returns to Drawings.
 
 ## Learn
 

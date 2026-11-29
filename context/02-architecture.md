@@ -46,18 +46,20 @@ Unknown `/api` paths return a JSON 404. Errors use a shared handler (`errors.ts`
 
 Parsed by `src/client/lib/route.ts`. Each route maps to one page in `App.tsx`.
 
-| Hash                  | Page                            |
-| --------------------- | ------------------------------- |
-| `#/` or empty         | Drawings list                   |
-| `#/diagram/<name>`    | Editor                          |
-| `#/architecture`      | Architecture maps page (`maps`) |
-| `#/arch/<name>`       | One architecture map            |
-| `#/learn`             | Learn tab                       |
-| `#/learn/<lessonId>`  | Lesson                          |
-| `#/course/<courseId>` | Course                          |
-| `#/ai`                | AI tools page                   |
+| Hash                            | Page                                                                |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `#/` or empty                   | Learn home                                                          |
+| `#/drawings`                    | Drawings list                                                       |
+| `#/diagram/<name>`              | Editor                                                              |
+| `#/architecture`                | Architecture maps page (`maps`)                                     |
+| `#/arch/<name>`                 | One architecture map                                                |
+| `#/learn`                       | Learn tab                                                           |
+| `#/learn/<lessonId>`            | Lesson                                                              |
+| `#/learn/map/<map>/<component>` | Local lesson for one selected Architecture-map component or package |
+| `#/course/<courseId>`           | Course                                                              |
+| `#/ai`                          | AI tools page                                                       |
 
-Top-level tabs are **Drawings**, **Learn**, **Architecture**, **AI tools** (`src/client/nav/PageHeader.tsx`, `MAIN_TABS`). Route ids in hashes are validated: lesson and course ids match `^[a-zA-Z0-9_-]{1,64}$`. Diagram names are validated on the server.
+Top-level tabs are **Learn**, **Architecture**, **Drawings**, **AI tools** (`src/client/nav/PageHeader.tsx`, `MAIN_TABS`). Route ids in hashes are validated: lesson and course ids match `^[a-zA-Z0-9_-]{1,64}$`. Diagram names are validated on the server.
 
 ## Data on disk
 
@@ -65,15 +67,16 @@ Everything lives under the data folders named in configuration. Nothing else is 
 
 `DIAGRAMS_DIR` (default `./data/diagrams`):
 
-| File                      | Holds                                 |
-| ------------------------- | ------------------------------------- |
-| `<name>.excalidraw`       | A drawing (Excalidraw JSON)           |
-| `<name>.arch.json`        | An architecture model (scanned graph) |
-| `<name>.arch-layout.json` | Box positions the owner saved         |
-| `<name>.arch-review.json` | The stored AI review of a model       |
-| `library.json`            | The shape library                     |
-| `lessons/<id>.json`       | One lesson                            |
-| `courses/<id>.json`       | One course with its progress          |
+| File                                       | Holds                                 |
+| ------------------------------------------ | ------------------------------------- |
+| `<name>.excalidraw`                        | A drawing (Excalidraw JSON)           |
+| `<name>.arch.json`                         | An architecture model (scanned graph) |
+| `<name>.arch-layout.json`                  | Box positions the owner saved         |
+| `<name>.arch-review.json`                  | The stored AI review of a model       |
+| `library.json`                             | The shape library                     |
+| `lessons/<id>.json`                        | One lesson                            |
+| `courses/<id>.json`                        | One course with its progress          |
+| `learn-quizzes/<courseId>/<moduleId>.json` | One module quiz and aggregate results |
 
 `PROJECTS_DIR` (default `./data/projects`): one folder per uploaded or imported project, with the kept files and a `manifest.json` written last.
 

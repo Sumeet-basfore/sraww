@@ -29,6 +29,8 @@ export const OUTLINE = {
 };
 
 export const LESSON = {
+  version: 2,
+  objectives: ['Explain what a cache keeps and why the stored copy can be reused.'],
   title: 'What a cache is',
   explanation: 'A cache keeps a copy of a response so the next request can reuse it.',
   keyTerms: ['cache'],
@@ -47,6 +49,10 @@ export const LESSON = {
     edges: [{ from: 'client', to: 'cache', label: 'request' }],
     direction: 'right',
     title: 'Caching',
+  },
+  stepCaptions: {
+    client: 'The client asks for the page.',
+    cache: 'The cache answers with the copy it kept from an earlier request.',
   },
 };
 

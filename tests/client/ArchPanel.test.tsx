@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ArchPanel } from '../../src/client/arch/ArchPanel.tsx';
@@ -45,7 +45,10 @@ function json(body: unknown): Response {
 function fakeApi() {
   return {
     getAppState: vi.fn(() => ({ selectedElementIds: {} })),
-    onChange: vi.fn(() => () => undefined),
+    onChange: vi.fn(
+      (_callback: (elements: readonly object[], appState: object, files: object) => void) => () =>
+        undefined,
+    ),
     getSceneElements: vi.fn(() => []),
     getSceneElementsIncludingDeleted: vi.fn(() => []),
     updateScene: vi.fn(),
@@ -98,6 +101,17 @@ describe('ArchPanel', () => {
       'aria-expanded',
       'true',
     );
+  });
+
+  it('offers a package lesson when an external package is selected', async () => {
+    const api = fakeApi();
+    render(<ArchPanel name="demo" getApi={() => api as never} onClose={() => undefined} />);
+    await screen.findByText('demo');
+    const onChange = api.onChange.mock.calls[0]?.[0];
+
+    act(() => onChange?.([], { selectedElementIds: { 'node:ext:express': true } }, {}));
+
+    expect(await screen.findByRole('button', { name: 'Learn this package' })).toBeInTheDocument();
   });
 
   it('names components with AI after saving the current layout, and reports that links were kept', async () => {

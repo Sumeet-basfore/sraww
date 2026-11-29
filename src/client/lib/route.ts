@@ -1,17 +1,22 @@
 import { LEARN_ID_PATTERN } from '../../shared/learn.ts';
 
 export type Route =
-  | { view: 'list' }
+  | { view: 'drawings' }
   | { view: 'learn' }
   | { view: 'course'; id: string }
   | { view: 'lesson'; id: string }
+  | { view: 'mapLesson'; mapName: string; componentId: string }
   | { view: 'maps' }
   | { view: 'ai' }
   | { view: 'editor'; name: string }
   | { view: 'architecture'; name: string };
 
+const HOME_HASH = '#/';
+const DRAWINGS_HASH = '#/drawings';
+// Learn is the home route; #/learn stays as a backwards-compatible alias and for lesson back links.
 const LEARN_HASH = '#/learn';
 const LESSON_HASH = /^#\/learn\/(.*)$/;
+const MAP_LESSON_HASH = /^#\/learn\/map\/([^/]+)\/(.+)$/;
 const COURSE_HASH = /^#\/course\/(.*)$/;
 const MAPS_HASH = '#/architecture';
 const AI_HASH = '#/ai';
@@ -29,7 +34,15 @@ function decodeName(encoded: string | undefined): string | null {
 
 /** Parses the URL hash so that reloading the page reopens the same page, drawing or architecture map. */
 export function parseRoute(hash: string): Route {
-  if (hash === LEARN_HASH) return { view: 'learn' };
+  if (hash === '' || hash === HOME_HASH || hash === LEARN_HASH) return { view: 'learn' };
+  if (hash === DRAWINGS_HASH) return { view: 'drawings' };
+  // A map lesson is more specific than a saved lesson, so it is checked first.
+  const mapLesson = MAP_LESSON_HASH.exec(hash);
+  if (mapLesson) {
+    const mapName = decodeName(mapLesson[1]);
+    const componentId = decodeName(mapLesson[2]);
+    return mapName && componentId ? { view: 'mapLesson', mapName, componentId } : { view: 'learn' };
+  }
   const lesson = LESSON_HASH.exec(hash);
   if (lesson) {
     const id = lesson[1] ?? '';
@@ -45,11 +58,11 @@ export function parseRoute(hash: string): Route {
   const arch = ARCH_HASH.exec(hash);
   if (arch) {
     const name = decodeName(arch[1]);
-    return name ? { view: 'architecture', name } : { view: 'list' };
+    return name ? { view: 'architecture', name } : { view: 'drawings' };
   }
   const editor = EDITOR_HASH.exec(hash);
   const name = decodeName(editor?.[1]);
-  return name ? { view: 'editor', name } : { view: 'list' };
+  return name ? { view: 'editor', name } : { view: 'drawings' };
 }
 
 export function editorHash(name: string): string {
@@ -58,6 +71,14 @@ export function editorHash(name: string): string {
 
 export function architectureHash(name: string): string {
   return `#/arch/${encodeURIComponent(name)}`;
+}
+
+export function homeHash(): string {
+  return HOME_HASH;
+}
+
+export function drawingsHash(): string {
+  return DRAWINGS_HASH;
 }
 
 export function mapsHash(): string {
@@ -70,6 +91,11 @@ export function learnHash(): string {
 
 export function lessonHash(id: string): string {
   return `${LEARN_HASH}/${encodeURIComponent(id)}`;
+}
+
+/** A guided lesson about one component on a named architecture map. */
+export function mapLessonHash(mapName: string, componentId: string): string {
+  return `${LEARN_HASH}/map/${encodeURIComponent(mapName)}/${encodeURIComponent(componentId)}`;
 }
 
 export function courseHash(id: string): string {

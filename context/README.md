@@ -22,6 +22,8 @@ The code is the final authority. When a document and the code disagree, trust th
 
 - `README.md` (repo root): the user-facing guide: setup, configuration, how to use each feature.
 - `PRIVACY.md` (repo root): the privacy policy. It is served by the app at `/PRIVACY.md`. Keep every claim in it checkable against the code.
+- `docs/ideas.md`: the current idea ledger, including evidence, decisions and implementation status.
+- `docs/plans/2026-11-27-learning-first-research-plan.md` and `docs/plans/2026-11-27-learning-first-implementation-plan.md`: the research and approved build plan for the learning-first work. The HTML and PDF files beside the plan are reading copies.
 - `docs/PLAN.md`: the original plan from the first build. Its status line ("PLAN ONLY") is out of date. It is kept for its decisions, not its status.
 - `docs/plans/2026-11-24-visual-learning.md`: the plan for the Learn tab, phases 0 to 7. Phases 0 to 4 are done.
 - `docs/plans/2026-11-23-architecture-review-github-and-math.md` and `docs/IDEAS-arch-and-math.md`: planning notes for architecture review, GitHub import and math. They are untracked files in the working tree, not committed. Do not commit or edit them without asking the owner. Most of the plan has since been built (see [06-history.md](06-history.md)).

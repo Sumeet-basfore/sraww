@@ -2,10 +2,11 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { DiagramList } from './diagrams/DiagramList.tsx';
 import { AiAccountPage } from './ai/account/AiAccountPage.tsx';
 import { ArchitecturePage } from './arch/ArchitecturePage.tsx';
+import { ArchitectureMapLessonView } from './learn/ArchitectureMapLessonView.tsx';
 import { LearnPage } from './learn/LearnPage.tsx';
 import { CoursePage } from './learn/CoursePage.tsx';
 import { LessonView } from './learn/LessonView.tsx';
-import { architectureHash, editorHash, mapsHash, type Route } from './lib/route.ts';
+import { architectureHash, drawingsHash, editorHash, mapsHash, type Route } from './lib/route.ts';
 import { loadPrefs } from './lib/prefs.ts';
 import { useRoute } from './lib/useRoute.ts';
 import { Tour } from './tour/Tour.tsx';
@@ -25,7 +26,7 @@ interface PagesProps {
 
 /** Each top-level page draws its own header and tabs. The editor is full screen and has none. */
 function Pages({ route, onShowTour }: PagesProps) {
-  if (route.view === 'list') {
+  if (route.view === 'drawings') {
     return <DiagramList onOpen={(name) => goTo(editorHash(name))} onShowTour={onShowTour} />;
   }
   if (route.view === 'learn') {
@@ -38,6 +39,16 @@ function Pages({ route, onShowTour }: PagesProps) {
   if (route.view === 'course') {
     // Keyed by id, so one course never shows the previous course while its own request loads.
     return <CoursePage key={route.id} id={route.id} onShowTour={onShowTour} />;
+  }
+  if (route.view === 'mapLesson') {
+    return (
+      <ArchitectureMapLessonView
+        key={`${route.mapName}:${route.componentId}`}
+        mapName={route.mapName}
+        componentId={route.componentId}
+        onShowTour={onShowTour}
+      />
+    );
   }
   if (route.view === 'maps') {
     return (
@@ -59,7 +70,7 @@ function Pages({ route, onShowTour }: PagesProps) {
           key={`${route.view}:${route.name}`}
           name={route.name}
           mode={isArchitecture ? 'architecture' : 'diagram'}
-          onExit={() => goTo(isArchitecture ? mapsHash() : '#/')}
+          onExit={() => goTo(isArchitecture ? mapsHash() : drawingsHash())}
           onShowTour={onShowTour}
           onOpenArchitecture={() => goTo(architectureHash(route.name))}
         />

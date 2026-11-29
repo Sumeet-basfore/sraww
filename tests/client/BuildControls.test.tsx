@@ -52,12 +52,22 @@ describe('BuildControls labels and order', () => {
     const names = within(controls())
       .getAllByRole('button')
       .map((el) => el.textContent);
-    expect(names).toEqual(['Replay', 'Back', 'Pause', 'Next', 'Skip to end']);
+    expect(names).toEqual(['Replay', 'Back', 'Play', 'Next', 'Skip to end']);
+  });
+
+  it('waits at step 0 until the learner starts the build', () => {
+    render(<Harness />);
+    fireEvent.click(button('Next'));
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
+    fireEvent.click(button('Back'));
+    expect(screen.getByText('Step 0 of 3')).toBeInTheDocument();
+    expect(button('Play')).toBeEnabled();
   });
 
   it('stays silent while the build plays and announces the step once paused', () => {
     render(<Harness />);
     const step = screen.getByText('Step 0 of 3');
+    fireEvent.click(button('Play'));
     expect(step).toHaveAttribute('aria-live', 'off');
     fireEvent.click(button('Pause'));
     expect(step).toHaveAttribute('aria-live', 'polite');
@@ -73,6 +83,8 @@ describe('BuildControls labels and order', () => {
 
   it('shows Pause while the build plays and Play once it is paused', () => {
     render(<Harness />);
+    expect(button('Play')).toBeEnabled();
+    fireEvent.click(button('Play'));
     expect(button('Pause')).toBeEnabled();
     fireEvent.click(button('Pause'));
     expect(button('Play')).toBeEnabled();
@@ -114,7 +126,7 @@ describe('BuildControls stepping', () => {
 
   it('lets Next work while the build is paused', () => {
     render(<Harness />);
-    fireEvent.click(button('Pause'));
+    expect(button('Play')).toBeEnabled();
     fireEvent.click(button('Next'));
     expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
     expect(button('Play')).toBeEnabled();
@@ -124,7 +136,6 @@ describe('BuildControls stepping', () => {
 describe('BuildControls arrow keys', () => {
   it('steps forward on Right and back on Left while focus is on the controls', () => {
     render(<Harness />);
-    fireEvent.click(button('Pause'));
     button('Next').focus();
     expect(button('Next')).toHaveFocus();
     fireEvent.keyDown(button('Next'), { key: 'ArrowRight' });

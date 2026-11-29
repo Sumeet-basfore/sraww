@@ -5,13 +5,17 @@
 1. On the **Learn** tab, type a topic and press **Build course**. The AI drafts an outline of modules and topics, with no web search. A course can take a minute or more. The tab says so.
 2. The course page lists the modules, each topic with a one-line summary, **Ready** or **Not built yet**, and a **Last opened** tag. **Continue** resumes the last topic opened.
 3. **Open lesson** on a topic builds its lesson once. A lesson uses web research, so it can take longer. Later opens reuse the saved lesson.
-4. The lesson page has the diagram on the left (drawn step by step, see the build-up below) and the explanation, key terms and sources on the right. Phones stack the diagram above the explanation.
-5. If a build fails, a plain alert appears with **Try again**. A failed topic can be opened again without reloading.
-6. When every lesson in a module is built, **Practice module** offers up to five short-answer questions. The learner writes an answer, reveals a sample answer and explanation, then self-rates. The typed draft stays in the page and is cleared on reveal or exit. Aggregate attempt, best and last counts are saved, with up to 256 opaque attempt ids for retry deduplication. Practice never gates lesson navigation or progress. A retry older than the window is treated as a new attempt.
+4. The lesson page has the diagram on the left and the learning objectives, explanation, key terms and sources on the right. Phones stack the diagram above the explanation. The diagram starts paused at step 0; the learner presses **Play** or **Next** to advance. Each step shows one short caption for what just appeared. With reduced motion the full diagram is shown at once and every caption is listed in build order.
+5. On a caption the learner can press **Listen**. It reads that caption with the browser or device's SpeechSynthesis voice. Nothing starts on its own. Speech stops when the step changes, a playback control is used, the learner presses **Stop**, or the page is left. The app makes no offline or privacy promise for this voice; both depend on the browser and device.
+6. **Download notes** saves the lesson as a Markdown file. **Download diagram SVG** and **Download diagram PNG** save the whole diagram, not just the current step.
+7. If a build fails, a plain alert appears with **Try again**. A failed topic can be opened again without reloading.
+8. When every lesson in a module is built, **Practice module** offers up to five short-answer questions. The learner writes an answer, reveals a sample answer and explanation, then self-rates. The typed draft stays in the page and is cleared on reveal or exit. Aggregate attempt, best and last counts are saved, with up to 256 opaque attempt ids for retry deduplication. Practice never gates lesson navigation or progress. A retry older than the window is treated as a new attempt.
 
 ## Status
 
 Phases 0 to 4 are done and merged (PRs #11 to #16, see [06-history.md](06-history.md)). Phase 5 (optional quizzes) merged in PR #18. Phase 6 (larger local courses) merged in PR #19. Phase 7 (hosted subscriptions) remains future work. See [07-open-items-and-roadmap.md](07-open-items-and-roadmap.md).
+
+The learning-first work described here (lesson version 2, guided captions, browser speech, downloads, the Learn home route, and architecture map lessons) is in progress on a feature branch. It is not merged yet.
 
 ## Data shapes
 
@@ -23,7 +27,9 @@ All in `src/shared/learn.ts`. Diagrams reuse the app's graph schema from `src/sh
 | -------------------------- | -------------------------------------------------------------------------- |
 | Topic text                 | 300 characters                                                             |
 | Lesson title               | 120                                                                        |
+| Lesson objectives          | 1 to 4, 160 characters each                                                |
 | Lesson explanation         | 1,500                                                                      |
+| Step caption               | 200 characters, one for every diagram node                                 |
 | Key terms                  | up to 8, 60 characters each                                                |
 | Sources                    | up to 5; each has a title (160), a URL (200) and up to 6 points (300 each) |
 | Lesson diagram             | up to 14 nodes and 20 edges                                                |
@@ -38,9 +44,14 @@ All in `src/shared/learn.ts`. Diagrams reuse the app's graph schema from `src/sh
 | Sample answer              | up to 1,200 characters                                                     |
 | Quiz explanation           | up to 1,000 characters                                                     |
 
-**Lesson reply** (`lessonReplySchema`, what the model returns): `title`, `explanation`, `keyTerms`, `sources`, `diagram`.
+**Lesson reply** (`lessonReplySchema`, what the model returns): `version` (the literal `2`), `objectives`, `title`, `explanation`, `keyTerms`, `sources`, `diagram` and `stepCaptions`. `stepCaptions` is a record keyed by diagram node id. The schema rejects missing, duplicate or unknown node ids, so every node has exactly one caption.
 
-**Saved lesson** (`lessonSchema`): the reply plus `id`, `topic`, `createdAt`, `provider` (`claude` or `codex`), and optional `courseId` and `topicId`. Only sources whose URLs passed the check are kept.
+**Saved lesson** (`lessonSchema`): a union of two versions. Only sources whose URLs passed the check are kept. Both carry `id`, `topic`, `createdAt`, `provider` (`claude` or `codex`), and optional `courseId` and `topicId`.
+
+- **Version 2** (`lessonV2Schema`): `version: 2` plus `objectives` and `stepCaptions`. New lessons are always saved this way.
+- **Version 1** (`lessonV1Schema`): the fields before guided steps, with no version and no objectives or captions. The version field is optional because those files never wrote one, and the shape is strict so a damaged version 2 file cannot drop its guided fields and load as version 1.
+
+The reader tries version 2 first, then version 1. Old files load unchanged and show no objectives or step captions; their lesson page and downloads simply omit those sections.
 
 **Outline reply** (`outlineReplySchema`): `title` and modules with topics. Model-supplied ids are ignored. The server checks module and topic counts before assigning random ids. A second invalid reply returns `INVALID_OUTPUT`.
 
@@ -66,7 +77,7 @@ All in `src/shared/learn.ts`. Diagrams reuse the app's graph schema from `src/sh
 | `GET /api/learn/lessons/:id`                                | One lesson. 404 if missing.                                                                                                                                                                |
 | `POST /api/learn/lessons`                                   | Builds a standalone lesson for a topic. No UI calls it yet.                                                                                                                                |
 
-**Lesson builder** (`src/server/learn/lesson.ts`): `buildLesson` asks the provider with `{ webSearch: true }`, parses the reply, runs the source checks, drops failing sources, and throws `INVALID_OUTPUT` when no source remains. The prompt puts the topic inside tags and asks for web research.
+**Lesson builder** (`src/server/learn/lesson.ts`): `buildLesson` asks the provider with `{ webSearch: true }` for a version 2 lesson, parses the reply, runs the source checks, drops failing sources, and throws `INVALID_OUTPUT` when no source remains. The prompt puts the topic inside tags and asks for web research, short objectives, and one caption per diagram node.
 
 **Outline builder** (`src/server/learn/outline.ts`): no web search. Its prompt includes only the topic.
 
@@ -93,10 +104,13 @@ Quiz generation requests for the same module share one in-flight provider call. 
 - `src/client/learn/CoursePage.tsx` and `CourseOutline.tsx`: modules, topics, **Continue**, **Open lesson**, **Try again** per topic, **Practice module** when every lesson in a module is built, and saved result summaries after reload. A failed course load has **Try again**; focus moves to the page heading on retry.
 - `src/client/learn/ModuleQuiz.tsx`: local answer draft, sample answer reveal, self-rating, result retry and keyboard focus on the active question or saved result. The API receives only the aggregate count.
 - `src/client/learn/LessonView.tsx`: loading, ready, missing (404) and failed states. A failed load shows **Try again**, which asks the server again and moves focus to the lesson heading. Back link goes to the course when the lesson belongs to one, otherwise to the Learn tab. The diagram is described in plain words for screen readers (`describe-diagram.ts`).
-- `src/client/learn/LessonPanel.tsx`: explanation paragraphs, key terms, sources. Only `https` links are made clickable; a malformed or unsafe address is shown as plain text. Links open in a new tab with `noopener noreferrer`.
-- `src/client/learn/LessonCanvas.tsx`: a read-only Excalidraw canvas (`viewModeEnabled`), lazy-loaded. Uses the editor's menu and drawing options. The initial view fits the full drawing so later playback steps stay in frame. Zoom and playback controls sit below the canvas. **Fit step** frames the currently visible playback step. Zoom buttons and Ctrl+wheel announce zoom changes to screen readers; a plain wheel scrolls the page, and dragging pans the drawing.
+- `src/client/learn/LessonPanel.tsx`: **Download notes**, the version 2 learning objectives, explanation paragraphs, key terms and sources. Only `https` links are made clickable; a malformed or unsafe address is shown as plain text. Links open in a new tab with `noopener noreferrer`.
+- `src/client/learn/LessonCanvas.tsx`: a read-only Excalidraw canvas (`viewModeEnabled`), lazy-loaded. Uses the editor's menu and drawing options. The initial view fits the full drawing so later playback steps stay in frame. Zoom, playback and download controls sit below the canvas. **Fit step** frames the currently visible playback step. Zoom buttons and Ctrl+wheel announce zoom changes to screen readers; a plain wheel scrolls the page, and dragging pans the drawing. The current step's caption and a **Listen** button appear below the canvas; with reduced motion every caption is listed in build order instead.
+- `src/client/learn/useCaptionSpeech.ts`: browser/device speech through `window.speechSynthesis`. It supports one caption at a time, reports unavailable, blocked and no-voice errors, and cancels speech when the page unmounts. It does not choose or download a voice.
+- `src/client/learn/lesson-exports.ts`: builds Markdown notes from the saved lesson (objectives, captions in build order, explanation, key terms, sources) and downloads the full diagram as SVG or PNG through the editor's exporters. No new AI request is made.
+- `src/client/learn/ArchitectureMapLessonView.tsx`: a local guided lesson for one selected map component or package. The **Learn this component** or **Learn this package** button on the map opens it. It reads only node ids, labels, kinds, file counts and import edge counts and directions, and it names its selected and neighbor boxes locally. It makes no AI or provider call.
 - `src/client/lib/learn-api.ts`: the calls the pages use.
-- `src/client/lib/route.ts`: `#/learn`, `#/learn/<id>`, `#/course/<id>` with id validation.
+- `src/client/lib/route.ts`: Learn is the home route. `#/` and `#/learn` open Learn; `#/drawings` opens the drawing list; `#/learn/<id>` and `#/course/<id>` validate ids. The map lesson route `#/learn/map/<map>/<component>` decodes its segments. Drawings and architecture maps keep their own routes (`#/diagram/<name>`, `#/arch/<name>`) and saved ids.
 
 ## Build-up (the step-by-step drawing)
 
@@ -106,10 +120,14 @@ Implemented in `build-steps.ts` (planner), `playback.ts` (reducer), `usePlayback
 - **Groups.** A group's frame appears with its first node.
 - **Edges.** An arrow appears once both of its ends are shown.
 - **Scene.** Each step writes the whole visible scene with `updateScene`, so the scene is a pure function of the step count.
-- **Timing.** One step every 1.2 seconds. Playback starts only once the canvas is on screen.
-- **Controls.** Replay, Back, Play or Pause, Next, Skip to end, and "Step n of N" (silent while playing, announced when paused). A separate status message says "The build is complete." when the last step appears. Left and Right arrow keys step only while focus is on the controls.
-- **Reduced motion.** The full diagram appears at once, nothing auto-plays, and Play is disabled. Next and Back still step through the diagram.
-- **Privacy.** Playback runs in the browser. It sends nothing and stores nothing. The position is not kept between visits.
+- **Start and timing.** A normal lesson starts at step 0, paused. The learner presses Play or steps with Next. While playing, one step appears every 1.2 seconds. The timer waits until the drawing is ready and pauses while the selected caption is being spoken.
+- **Controls.** Replay, Back, Play or Pause, Next, Skip to end, and "Step n of N." For a lesson with captions, one persistent live region announces the step and caption together; it stays quiet during autoplay. Without captions, the step counter is announced while paused, with a separate status message when the last step appears. Left and Right arrow keys step only while focus is on the controls.
+- **Reduced motion.** The full diagram appears at once, nothing auto-plays, and Play is disabled. Every caption is listed in build order below the diagram, each with its own **Listen** button. Next and Back still step through the diagram; the selected step and caption are announced together.
+- **Captions.** A step's caption is looked up by the ids of the nodes it reveals. Current playback shows one node per step; the caption helper can combine several nodes if a later lesson batches them. Only version 2 lessons have captions.
+- **Voice.** **Listen** reads the selected caption with the browser or device's SpeechSynthesis voice. It is optional and never starts on its own. Speech stops on any step or playback-control change and when the page is left. The app does not claim this voice is offline or private; that depends on the browser and device.
+- **Downloads.** Markdown notes come from the lesson object. SVG and PNG come from the full diagram scene, so a paused step never cuts the image short. All three are generated locally and make no AI request.
+- **Architecture map lesson.** A selected map component or package opens the same canvas and captions but uses a locally built lesson. It shows the selected box, its direct neighbors, and only the import edges touching the selection. It says in the panel that links between neighboring boxes are omitted. No source files, descriptions, members, absolute paths, or provider calls are used.
+- **Privacy.** Diagram playback and local map-lesson building make no network request and store nothing. Browser/device speech may use a network voice as described above. The position is not kept between visits.
 
 ## Known limits (from review rounds, not yet fixed)
 
@@ -119,7 +137,12 @@ Implemented in `build-steps.ts` (planner), `playback.ts` (reducer), `usePlayback
 - **Orphan temporary files** from a crashed write are not swept. They are unreadable, so they do not affect results.
 - **The course page scans lesson files for each topic** until it finds a match. With 24 saved lessons, median p95 was 9.914 ms on a warm memory-backed filesystem. See the [measurement and limits](../docs/plans/2026-11-24-visual-learning.md#phase-6--larger-local-courses).
 - **Per-step scene rebuilds.** Every build-up step gives every element a new id (`regenerateIds`), which may flicker and adds one history entry per step in a real browser. Not verified in a browser.
+- **Version 1 lessons stay plain.** A lesson saved before this branch has no objectives, step captions or voice controls, and its Markdown download omits the guided sections. It is read, not upgraded, in place.
+- **C++ lesson quality has not been checked.** This branch adds the lesson tools, but it does not include a fact-checked classes, objects and constructors example or a manual review against trusted C++ sources.
+- **Voice depends on the browser and device.** It is offered only when both `speechSynthesis` and `SpeechSynthesisUtterance` exist. The installed voices, their language coverage, iOS/WebKit user-gesture behavior, and whether speech stays on the device are outside the app's control and have not been checked on the owner's device. The app does not claim the voice works offline or keeps text private, and it has no saved voice choice or speaking rate.
+- **The map lesson is narrow and local.** It includes the selected box and only its direct import neighbors, within the normal 14-node and 20-edge lesson caps. It leaves out links between neighboring boxes, as the panel says. Import edges show references, not behavior or whether an import is used. It is built from the saved map file, so a later map edit is reflected only when the map is reloaded.
+- **Downloads are text and images only.** Notes are Markdown without embedded images; diagrams are full-scene SVG or PNG. There is no PDF export, and browser print readability has not been checked.
 - **No error boundary** around lazy chunks, the same as the editor.
 - **No way to delete a lesson or course** from the app. Delete the JSON file in `DIAGRAMS_DIR` by hand (PRIVACY.md says so).
-- **Tests.** A progress-save test would still pass if the temporary-name fix were reverted. The lesson-switch remount has no test. The learn e2e spec runs the layout checks at 390px (light and dark) and 1440px (light) only.
+- **Tests.** A progress-save test would still pass if the temporary-name fix were reverted. The lesson-switch remount has no test. The learn e2e spec runs the layout checks at 390px (light and dark) and 1440px (light) only. Speech is covered with test doubles, not a real browser voice, because installed voices vary by machine.
 - **Excalidraw view-mode behaviour** is covered by test doubles in unit tests. Real-browser behaviour was checked only by screenshots and e2e.

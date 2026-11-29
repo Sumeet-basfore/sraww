@@ -39,6 +39,28 @@ describe('Tour', () => {
     expect(screen.getByRole('dialog', { name: TOUR_STEPS[0]?.title })).toBeInTheDocument();
   });
 
+  it('offers Learn first after Welcome, then the lesson steps and the supporting areas', async () => {
+    render(<Tour open onClose={() => undefined} />);
+    const user = userEvent.setup();
+    const titles = TOUR_STEPS.map((step) => step.title);
+    expect(titles[0]).toBe('Welcome to sraww');
+    expect(titles[1]).toBe('Learn');
+    expect(titles.indexOf('Drawings')).toBeGreaterThan(titles.indexOf('Learn'));
+    expect(titles.indexOf('Architecture')).toBeGreaterThan(titles.indexOf('Drawings'));
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('dialog', { name: 'Learn' })).toBeInTheDocument();
+  });
+
+  it('explains the private practice, local downloads, local data and the CLI tools', () => {
+    const text = TOUR_STEPS.map((step) => `${step.title} ${step.body}`).join(' ');
+    expect(text).toContain('not sent or saved');
+    expect(text).toContain('Download notes');
+    expect(text).toContain('Download diagram SVG');
+    expect(text).toContain('stay in the data folder on this computer');
+    expect(text).toContain('command-line tool');
+  });
+
   it('finishes on the last step, closes, and remembers that it was seen', async () => {
     const onClose = vi.fn();
     render(<Tour open onClose={onClose} />);

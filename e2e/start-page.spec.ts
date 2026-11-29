@@ -19,7 +19,7 @@ test('the drawings page shows a quiet default AI status, the tour and the four t
     }),
   );
 
-  await page.goto('/');
+  await page.goto('/#/drawings');
   await expect(page.getByRole('status', { name: 'Default AI tool status' })).toHaveText(
     'Claude ready',
   );
@@ -33,6 +33,17 @@ test('the drawings page shows a quiet default AI status, the tour and the four t
   await expect(tabs.getByRole('link', { name: 'Learn' })).toBeVisible();
   await expect(tabs.getByRole('link', { name: 'Architecture' })).toBeVisible();
   await expect(tabs.getByRole('link', { name: 'AI tools' })).toBeVisible();
+});
+
+test('the home route shows the Learn page with its tab current', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { name: 'Learn' })).toBeVisible();
+  await expect(page.getByLabel('Topic')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Take the tour' })).toBeVisible();
+
+  const tabs = page.getByRole('navigation', { name: 'Main' });
+  await expect(tabs.getByRole('link', { name: 'Learn' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('the architecture tab keeps GitHub import collapsed until it is opened', async ({ page }) => {
@@ -53,7 +64,7 @@ test('drawing actions remain visible and accessible at desktop and phone widths'
   const name = 'start page action check';
   await request.delete(`/api/diagrams/${encodeURIComponent(name)}`);
   await request.post('/api/diagrams', { data: { name } });
-  await page.goto('/');
+  await page.goto('/#/drawings');
 
   for (const label of [`Rename ${name}`, `Duplicate ${name}`, `Delete ${name}`]) {
     await expect(page.getByRole('button', { name: label })).toBeVisible();
@@ -91,7 +102,7 @@ test('the tabs fit a phone without horizontal scrolling', async ({ page }) => {
 
 test('a failed providers request leaves the drawings page usable', async ({ page }) => {
   await page.route('**/api/ai/providers', (route) => route.abort());
-  await page.goto('/');
+  await page.goto('/#/drawings');
   await expect(page.getByRole('heading', { name: 'Drawings' })).toBeVisible();
   await expect(page.getByRole('status', { name: 'Default AI tool status' })).toHaveText(
     'AI status unavailable',

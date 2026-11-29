@@ -6,15 +6,22 @@ import type { LessonReply } from '../../shared/learn.ts';
 import { type Layout, layoutGraph } from '../ai/layout.ts';
 import { DRAWING_UI_OPTIONS } from '../editor/drawing-options.ts';
 import { ProjectMenuLinks } from '../editor/ProjectMenuLinks.tsx';
+import { errorMessage } from '../lib/errors.ts';
 import { loadPrefs } from '../lib/prefs.ts';
 import { BuildControls } from './BuildControls.tsx';
-import { planBuild } from './build-steps.ts';
+import { type BuildStep, planBuild } from './build-steps.ts';
+import { exportLessonDiagram, type LessonDiagramFormat } from './lesson-exports.ts';
 import { sceneElements, type SceneElements } from './lesson-scene.ts';
 import { initialPlayback } from './playback.ts';
+import { useCaptionSpeech } from './useCaptionSpeech.ts';
 import { usePlayback, usePrefersReducedMotion } from './usePlayback.ts';
 
 interface LessonCanvasProps {
   diagram: LessonReply['diagram'];
+  /** The lesson title, so a downloaded diagram is named after the lesson. */
+  title: string;
+  /** Version 2 captions, keyed by diagram node id. Older lessons have none. */
+  stepCaptions?: Record<string, string>;
 }
 
 type Drawing =
@@ -26,6 +33,7 @@ const MIN_ZOOM = 0.1;
 // Keep the buttons in sync with Excalidraw's Ctrl-wheel limit.
 const MAX_ZOOM = 30;
 const ZOOM_STEP = 1.2;
+const VOICE_DISCLOSURE_ID = 'lesson-voice-disclosure';
 
 function normalizeZoom(value: number): number {
   // Excalidraw rounds normalized zoom values to six decimal places before clamping.
@@ -33,24 +41,68 @@ function normalizeZoom(value: number): number {
   return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, rounded));
 }
 
+/** The caption for the nodes a step reveals, matched by their ids. */
+function captionForStep(step: BuildStep | undefined, captions: Record<string, string>): string {
+  if (!step) return '';
+  const seen = new Set<string>();
+  return step.nodeIds
+    .flatMap((id) => {
+      const caption = Object.hasOwn(captions, id) ? captions[id]?.trim() : undefined;
+      if (!caption || seen.has(caption)) return [];
+      seen.add(caption);
+      return [caption];
+    })
+    .join(' ');
+}
+
 /** The lesson drawn read-only, built up one step at a time with the controls below it. */
-export function LessonCanvas({ diagram }: LessonCanvasProps) {
+export function LessonCanvas({ diagram, title, stepCaptions }: LessonCanvasProps) {
   const steps = useMemo(() => planBuild(diagram), [diagram]);
+  const captions = useMemo(() => stepCaptions ?? {}, [stepCaptions]);
+  const stepCaptionsInOrder = useMemo(
+    () =>
+      steps.flatMap((step, index) => {
+        const caption = captionForStep(step, captions);
+        return caption === '' ? [] : [{ step: index + 1, caption }];
+      }),
+    [steps, captions],
+  );
   const reducedMotion = usePrefersReducedMotion();
   const startShown = initialPlayback({ total: steps.length, reducedMotion }).shown;
   const [drawing, setDrawing] = useState<Drawing>({ status: 'drawing' });
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
+  const speech = useCaptionSpeech();
   const playback = usePlayback({
     total: steps.length,
     reducedMotion,
-    ready: drawing.status === 'ready',
+    ready: drawing.status === 'ready' && speech.speakingId === null,
   });
+  const activeCaption = captionForStep(steps[playback.shown - 1], captions);
+  const activeStep = playback.shown;
+  const activeStepId = `step-${activeStep}`;
+  const hasStepCaptions = stepCaptionsInOrder.length > 0;
+  const captionAnnouncement =
+    playback.playing || activeStep === 0
+      ? ''
+      : `Step ${activeStep} of ${steps.length}${activeCaption ? `. ${activeCaption}` : ''}`;
   // The step the canvas shows. The canvas mounts with `startShown`, so updates start from there.
   const shownOnCanvas = useRef(startShown);
+  const priorSpeechState = useRef({ activeStepId, playing: playback.playing });
   const wheelZoomIntent = useRef<(() => void) | null>(null);
   const registerWheelZoomIntent = useCallback((handler: (() => void) | null): void => {
     wheelZoomIntent.current = handler;
   }, []);
+
+  useEffect(() => {
+    const previous = priorSpeechState.current;
+    if (
+      (previous.activeStepId !== activeStepId || previous.playing !== playback.playing) &&
+      speech.speakingId !== null
+    ) {
+      speech.stop();
+    }
+    priorSpeechState.current = { activeStepId, playing: playback.playing };
+  }, [activeStepId, playback.playing, speech.speakingId, speech.stop]);
 
   useEffect(() => {
     if (!api || drawing.status !== 'ready' || playback.shown === shownOnCanvas.current) return;
@@ -127,6 +179,53 @@ export function LessonCanvas({ diagram }: LessonCanvasProps) {
           </p>
         )}
       </div>
+      {drawing.status === 'ready' && hasStepCaptions && (
+        <p
+          className="visually-hidden"
+          aria-live="polite"
+          aria-atomic="true"
+          data-testid="step-caption-announcement"
+        >
+          {captionAnnouncement}
+        </p>
+      )}
+      {drawing.status === 'ready' && hasStepCaptions && (
+        <p
+          id={VOICE_DISCLOSURE_ID}
+          className="muted small lesson-voice-note"
+          data-testid="lesson-voice-disclosure"
+        >
+          {speech.supported
+            ? 'Listen may send this caption to a voice service chosen by your browser or device. That service may be online.'
+            : 'Voice playback is unavailable in this browser or device.'}
+        </p>
+      )}
+      {drawing.status === 'ready' && reducedMotion && hasStepCaptions && (
+        <ol className="lesson-step-captions" aria-label="Step captions">
+          {stepCaptionsInOrder.map(({ step, caption }) => (
+            <li key={step} aria-current={activeStep === step ? 'step' : undefined}>
+              <span className="lesson-step-number">Step {step}</span>
+              <span className="lesson-step-caption-text">{caption}</span>
+              <CaptionVoiceButton speech={speech} step={step} text={caption} />
+            </li>
+          ))}
+        </ol>
+      )}
+      {drawing.status === 'ready' && !reducedMotion && activeCaption !== '' && (
+        <div className="lesson-step-caption">
+          <p className="lesson-step-caption-text" aria-hidden={!playback.playing}>
+            {activeCaption}
+          </p>
+          <CaptionVoiceButton speech={speech} step={activeStep} text={activeCaption} />
+        </div>
+      )}
+      <p
+        role="status"
+        className={speech.error ? 'muted small' : 'visually-hidden'}
+        data-testid="caption-speech-status"
+      >
+        {speech.error}
+      </p>
       {drawing.status === 'ready' && (
         <div className="lesson-canvas-actions">
           {api && (
@@ -141,9 +240,99 @@ export function LessonCanvas({ diagram }: LessonCanvasProps) {
             total={steps.length}
             playing={playback.playing}
             reducedMotion={reducedMotion}
+            announceStep={!hasStepCaptions || activeStep === 0}
             dispatch={playback.dispatch}
           />
         </div>
+      )}
+      {drawing.status === 'ready' && api && (
+        <LessonExportControls api={api} full={drawing.full} title={title} />
+      )}
+    </>
+  );
+}
+
+interface CaptionVoiceButtonProps {
+  speech: ReturnType<typeof useCaptionSpeech>;
+  step: number;
+  text: string;
+}
+
+function CaptionVoiceButton({ speech, step, text }: CaptionVoiceButtonProps) {
+  const id = `step-${step}`;
+  const isSpeaking = speech.speakingId === id;
+  const label = isSpeaking
+    ? `Stop voice for step ${step}`
+    : speech.supported
+      ? `Listen to step ${step}`
+      : `Voice unavailable for step ${step}`;
+
+  return (
+    <button
+      type="button"
+      className="button small lesson-voice-button"
+      aria-label={label}
+      aria-describedby={speech.supported ? VOICE_DISCLOSURE_ID : undefined}
+      disabled={!speech.supported}
+      onClick={() => (isSpeaking ? speech.stop() : speech.speak(id, text))}
+    >
+      {isSpeaking ? 'Stop' : speech.supported ? 'Listen' : 'Voice unavailable'}
+    </button>
+  );
+}
+
+interface LessonExportControlsProps {
+  api: ExcalidrawImperativeAPI;
+  /** The full lesson scene, so a download never depends on the step on screen. */
+  full: SceneElements;
+  title: string;
+}
+
+/** Local SVG and PNG downloads of the whole diagram; failures stay on screen as an alert. */
+function LessonExportControls({ api, full, title }: LessonExportControlsProps) {
+  const [pending, setPending] = useState<LessonDiagramFormat | null>(null);
+  const [exportError, setExportError] = useState('');
+
+  async function download(format: LessonDiagramFormat): Promise<void> {
+    setExportError('');
+    setPending(format);
+    try {
+      await exportLessonDiagram(
+        format,
+        { elements: full, appState: api.getAppState(), files: api.getFiles() },
+        { title },
+      );
+    } catch (err) {
+      setExportError(`The diagram could not be downloaded. ${errorMessage(err)}`);
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <>
+      <div className="lesson-export-actions" role="group" aria-label="Download the diagram">
+        <button
+          type="button"
+          className="button small"
+          disabled={pending !== null}
+          onClick={() => void download('svg')}
+        >
+          Download diagram SVG
+        </button>
+        <button
+          type="button"
+          className="button small"
+          disabled={pending !== null}
+          onClick={() => void download('png')}
+        >
+          Download diagram PNG
+        </button>
+      </div>
+      {exportError !== '' && (
+        <p role="alert" className="banner error lesson-export-error">
+          {exportError}
+        </p>
       )}
     </>
   );

@@ -133,7 +133,12 @@ function LessonBody({ load, onRetry }: { load: LoadState; onRetry: () => void })
             </p>
           }
         >
-          <LessonCanvas key={load.lesson.id} diagram={load.lesson.diagram} />
+          <LessonCanvas
+            key={load.lesson.id}
+            diagram={load.lesson.diagram}
+            title={load.lesson.title}
+            stepCaptions={load.lesson.version === 2 ? load.lesson.stepCaptions : undefined}
+          />
         </Suspense>
       </div>
       <LessonPanel lesson={load.lesson} />
