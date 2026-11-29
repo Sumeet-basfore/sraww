@@ -29,6 +29,7 @@ import { FileMenuItems, InsertMenuItems, MoreMenuItems } from './EditorMenuItems
 import { DRAWING_UI_OPTIONS } from './drawing-options.ts';
 import { ProjectMenuLinks } from './ProjectMenuLinks.tsx';
 import './editor.css';
+import './canvas-menu.css';
 
 export const AUTOSAVE_DELAY_MS = 800;
 
