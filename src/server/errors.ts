@@ -61,6 +61,11 @@ export function errorHandler(
     });
     return;
   }
+  // The body parser's message is the JSON parser's own text. Send a fixed message instead.
+  if ((err as { type?: unknown }).type === 'entity.parse.failed') {
+    res.status(400).json({ error: 'Request body is not valid JSON.' });
+    return;
+  }
   const status = (err as { status?: unknown }).status;
   const expose = (err as { expose?: unknown }).expose;
   if (typeof status === 'number' && status >= 400 && status < 500 && expose === true) {
