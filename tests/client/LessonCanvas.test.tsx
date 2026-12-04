@@ -127,8 +127,9 @@ describe('LessonCanvas', () => {
     vi.mocked(layoutGraph).mockResolvedValue(LAYOUT);
     render(<LessonCanvas diagram={DIAGRAM} title="Lesson" />);
     const menu = within(await screen.findByTestId('main-menu'));
-    expect(menu.getByRole('button', { name: 'sraww on GitHub' })).toBeInTheDocument();
-    expect(menu.getByRole('button', { name: 'Report an issue' })).toBeInTheDocument();
+    // Matched by text, as e2e/project-links.spec.ts does. The menu item is rendered by ProjectMenuLinks as an ItemLink, not a button.
+    expect(menu.getByText('sraww on GitHub')).toBeInTheDocument();
+    expect(menu.getByText('Report an issue')).toBeInTheDocument();
   });
 
   it('does not fit the drawing when the page is left before the fit timer fires', async () => {

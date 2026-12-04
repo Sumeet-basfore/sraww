@@ -46,6 +46,10 @@ export const MainMenu = Object.assign(
     },
     Separator: () => null,
     Item: ({ children }: { children?: ReactNode }) => <button type="button">{children}</button>,
+    Group: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+    ItemLink: ({ href, children }: { href: string; children?: ReactNode }) => (
+      <a href={href}>{children}</a>
+    ),
   },
 );
 
