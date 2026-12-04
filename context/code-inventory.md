@@ -1,6 +1,6 @@
 # Code inventory
 
-Generated from `git ls-files` on 2026-11-25 with `git ls-files -- src tests e2e scripts | xargs wc -l`. Line counts are as of that date. Regenerate when files change. Descriptions are in the other context files, not here.
+Generated from `git ls-files` on 2026-11-25 with `git ls-files -- src tests e2e scripts | xargs wc -l`. Line counts are as of that date, except four rows updated on 2026-12-04 for the server startup fix: `src/server/errors.ts`, `src/server/index.ts`, `tests/server/app.test.ts` and `tests/server/startup-config.test.ts`. Regenerate the full list when files change. Descriptions are in the other context files, not here.
 
 ```
     243 e2e/ai.spec.ts
@@ -128,9 +128,9 @@ Generated from `git ls-files` on 2026-11-25 with `git ls-files -- src tests e2e 
     103 src/server/arch/review.ts
      81 src/server/arch/scan-ts.ts
      36 src/server/config.ts
-     72 src/server/errors.ts
+     77 src/server/errors.ts
      34 src/server/guard.ts
-     21 src/server/index.ts
+     31 src/server/index.ts
      79 src/server/learn/lesson.ts
      52 src/server/learn/outline.ts
     160 src/server/learn/sources.ts
@@ -253,7 +253,7 @@ Generated from `git ls-files` on 2026-11-25 with `git ls-files -- src tests e2e 
      51 tests/server/ai-selection.test.ts
      62 tests/server/ai-settings.test.ts
      83 tests/server/ai-web-args.test.ts
-     34 tests/server/app.test.ts
+     44 tests/server/app.test.ts
      83 tests/server/arch-build.test.ts
      56 tests/server/arch-findings-route.test.ts
     194 tests/server/arch-findings.test.ts
@@ -285,5 +285,6 @@ Generated from `git ls-files` on 2026-11-25 with `git ls-files -- src tests e2e 
      95 tests/server/projects-github.test.ts
     287 tests/server/projects.test.ts
      37 tests/server/security-headers.test.ts
+     40 tests/server/startup-config.test.ts
       1 tests/setup.ts
 ```

@@ -17,7 +17,7 @@
 ## Unit and component tests (`tests/`)
 
 - `tests/client/`: 47 test files of component and logic tests, run in jsdom (`// @vitest-environment jsdom` at the top of each DOM test). Uses Testing Library and `@testing-library/user-event`. Pages are tested through their real hash routes where it matters.
-- `tests/server/`: 43 test files. Express routes are tested with `supertest`. Storage is tested against temporary folders. The AI wrappers are tested against small fake CLI scripts in `tests/fixtures/bin/` (for example `claude-ok`, `claude-error`, `claude-huge`, `claude-logged-out`), so no real model is called.
+- `tests/server/`: 46 test files. Express routes are tested with `supertest`. Storage is tested against temporary folders. The AI wrappers are tested against small fake CLI scripts in `tests/fixtures/bin/` (for example `claude-ok`, `claude-error`, `claude-huge`, `claude-logged-out`), so no real model is called.
 - `tests/fixtures/`: shared test data. `course-app.ts` builds a course app with a fixed outline and lesson. `fake-provider.ts` is an `AiProvider` double that records each call and can delay lesson answers (used by the concurrency tests). `sample-project/` is the folder that `ARCH_PROJECTS` points at in e2e.
 - `tests/mocks/excalidraw.tsx`: a stand-in for the Excalidraw canvas, because jsdom cannot lay out a canvas. It records props and lets tests call the parts they need. It does not test real drawing behaviour.
 

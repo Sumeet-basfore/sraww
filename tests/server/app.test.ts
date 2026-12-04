@@ -31,4 +31,14 @@ describe('createApp', () => {
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: 'Not found' });
   });
+
+  it('answers malformed JSON with a fixed message, not the parser text', async () => {
+    const res = await request(app)
+      .post('/api/diagrams')
+      .set('Host', '127.0.0.1:4317')
+      .set('Content-Type', 'application/json')
+      .send('{bad');
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Request body is not valid JSON.' });
+  });
 });
